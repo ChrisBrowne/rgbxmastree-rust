@@ -1,3 +1,4 @@
+use rand::Rng;
 use rppal::gpio::{Gpio, OutputPin, Result};
 use std::thread::sleep;
 use std::time::Duration;
@@ -36,12 +37,10 @@ impl SoftwareSpi {
             mosi,
             // miso,
             // A small delay to define the clock speed. Adjust this!
-            delay: Duration::from_nanos(50),
+            delay: Duration::from_nanos(5),
         })
     }
-}
 
-impl SoftwareSpi {
     pub fn write_byte(&mut self, data: u8) -> Result<()> {
         // Assume CS has already been set low by the calling function
 
@@ -72,7 +71,7 @@ impl SoftwareSpi {
     pub fn transfer(&mut self, data: &[u8]) -> Result<()> {
         // Start transmission: Set CS low (assuming active low)
         self.cs.set_low();
-        sleep(self.delay * 2); // Small wait after setting CS
+        sleep(self.delay); // Small wait after setting CS
 
         for &byte in data {
             self.write_byte(byte)?;
@@ -131,7 +130,7 @@ impl XmasTree {
         Ok(())
     }
     pub fn green(&mut self) -> Result<()> {
-        println!("Blue...");
+        println!("Green...");
         for pixel in self.pixels.iter_mut() {
             pixel.red = 0;
             pixel.green = 255;
@@ -150,6 +149,42 @@ impl XmasTree {
         self.update()?;
         Ok(())
     }
+
+    pub fn star(&mut self) -> Result<()> {
+        println!("Star...");
+        for i in 0..self.pixels.len() {
+            self.pixels[i].red = 0;
+            self.pixels[i].green = 0;
+            self.pixels[i].blue = 0;
+        }
+        self.pixels[3].red = 255;
+        self.pixels[3].green = 255;
+        self.pixels[3].blue = 255;
+
+        let mut rng = rand::rng();
+        for _ in 0..10 {
+            self.pixels[3].brightness = rng.random_range(239..=255);
+            self.update()?;
+        }
+        Ok(())
+    }
+
+    pub fn sparkle(&mut self, count: usize) -> Result<()> {
+        println!("sparkle...");
+
+        let mut rng = rand::rng();
+
+        for _ in 0..count {
+            for j in 0..self.pixels.len() {
+                self.pixels[j].red = rng.random_range(0..=255);
+                self.pixels[j].green = rng.random_range(0..=255);
+                self.pixels[j].blue = rng.random_range(0..=255);
+            }
+            self.update()?;
+        }
+        Ok(())
+    }
+
     pub fn off(&mut self) -> Result<()> {
         println!("Off...");
         for pixel in self.pixels.iter_mut() {
@@ -197,17 +232,9 @@ fn main() -> Result<()> {
             return Err(e);
         }
     };
-    tree.red()?;
+    tree.star()?;
     sleep(Duration::from_millis(500));
-    tree.green()?;
-    sleep(Duration::from_millis(500));
-    tree.blue()?;
-    sleep(Duration::from_millis(500));
-    tree.red()?;
-    sleep(Duration::from_millis(500));
-    tree.green()?;
-    sleep(Duration::from_millis(500));
-    tree.blue()?;
+    tree.sparkle(20)?;
     sleep(Duration::from_millis(500));
     tree.red()?;
     sleep(Duration::from_millis(500));
